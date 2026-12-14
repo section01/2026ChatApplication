@@ -13,6 +13,7 @@ class DirectChatScreen extends StatefulWidget {
 class _DirectChatScreenState extends State<DirectChatScreen> {
   late List<Message> _messageList;
   final TextEditingController _textController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -23,6 +24,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   @override
   void dispose() {
     _textController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -58,6 +60,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
           Expanded(
             child: MessageList(
               messages: _messageList,
+              controller: _scrollController,
             ),
           ),
 
