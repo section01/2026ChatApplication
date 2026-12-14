@@ -2,6 +2,8 @@ package com.example.chat_server.service;
 
 import com.example.chat_server.entity.ChatGroup;
 import com.example.chat_server.repository.ChatGroupRepository;
+import com.example.chat_server.entity.User;
+import com.example.chat_server.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,8 +14,15 @@ public class ChatGroupService {
 
     private final ChatGroupRepository chatGroupRepository;
 
-    public ChatGroupService(ChatGroupRepository chatGroupRepository) {
+    // ユーザー情報を操作するRepository
+    private final UserRepository userRepository;
+
+    public ChatGroupService(
+            ChatGroupRepository chatGroupRepository,
+            UserRepository userRepository) {
+
         this.chatGroupRepository = chatGroupRepository;
+        this.userRepository = userRepository;
     }
 
     // すべてのグループ情報を取得
@@ -49,5 +58,41 @@ public class ChatGroupService {
 
         // グループ情報を削除
         chatGroupRepository.delete(chatGroup);
+    }
+
+    // グループにユーザーを追加
+    public ChatGroup addUserToGroup(Long groupId, Long userId) {
+
+        // 指定されたグループを取得
+        ChatGroup chatGroup = chatGroupRepository.findById(groupId)
+                .orElseThrow(() -> new RuntimeException("グループが見つかりません"));
+
+        // 指定されたユーザーを取得
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("ユーザーが見つかりません"));
+
+        // グループにユーザーを追加
+        chatGroup.getUsers().add(user);
+
+        // 変更したグループ情報を保存
+        return chatGroupRepository.save(chatGroup);
+    }
+
+    // グループからユーザーを削除
+    public ChatGroup removeUserFromGroup(Long groupId, Long userId) {
+
+        // 指定されたグループを取得
+        ChatGroup chatGroup = chatGroupRepository.findById(groupId)
+                .orElseThrow(() -> new RuntimeException("グループが見つかりません"));
+
+        // 指定されたユーザーを取得
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("ユーザーが見つかりません"));
+
+        // グループのユーザー一覧から削除
+        chatGroup.getUsers().remove(user);
+
+        // 変更したグループ情報を保存
+        return chatGroupRepository.save(chatGroup);
     }
 }

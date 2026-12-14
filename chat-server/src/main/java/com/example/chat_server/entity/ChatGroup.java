@@ -1,9 +1,8 @@
 package com.example.chat_server.entity;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
+import java.util.HashSet;
+import java.util.Set;
 
 // グループ情報を管理するEntity
 @Entity
@@ -16,6 +15,15 @@ public class ChatGroup {
 
     // グループ名
     private String name;
+
+    // グループに所属するユーザー一覧
+    @ManyToMany
+    @JoinTable(
+        name = "group_members",
+        joinColumns = @JoinColumn(name = "group_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<User> users = new HashSet<>();
 
     // 空のコンストラクタ
     public ChatGroup() {
@@ -39,5 +47,15 @@ public class ChatGroup {
     // グループ名を設定
     public void setName(String name) {
         this.name = name;
+    }
+
+    // グループに所属するユーザー一覧を取得
+    public Set<User> getUsers() {
+        return users;
+    }
+
+    // グループに所属するユーザー一覧を設定
+    public void setUsers(Set<User> users) {
+        this.users = users;
     }
 }
