@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../services/message_service.dart';
-import '../models/message.dart';
+import '../services/chat_group_service.dart';
+import '../services/websocket_service.dart';
 import '../widgets/message_list.dart';
 import '../widgets/loading_indicator.dart';
+import '../models/message.dart';
 import '../models/chat_group.dart';
-import '../services/chat_group_service.dart';
 
 class GroupChatScreen extends StatefulWidget {
   const GroupChatScreen({super.key});
@@ -27,6 +28,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   String? _errorMessage;
 
   final MessageService _messageService = MessageService();
+
+  // WebSocket通信を管理するService
+  final WebSocketService _webSocketService = WebSocketService();
 
   // グループ情報を取得するService
   final ChatGroupService _chatGroupService = ChatGroupService();
@@ -52,6 +56,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     // 初期メッセージ
     _messages = List.from(messages);
+
+    // WebSocketサーバーに接続
+    _webSocketService.connect(
+      onMessageReceived: (message) {
+        print("WebSocket受信: $message");
+      },
+    );
 
     // グループ一覧をAPIから取得
     _loadGroups();
@@ -333,10 +344,18 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   // 画面破棄時にコントローラーを破棄
   @override
   void dispose() {
+    // WebSocket接続を切断
+    _webSocketService.disconnect();
+
     // 入力欄のコントローラーを破棄
     _controller.dispose();
+
+    // グループ名入力欄のコントローラーを破棄
+    _groupNameController.dispose();
+
     // スクロールのコントローラーを破棄
     _scrollController.dispose();
+
     super.dispose();
   }
 
@@ -361,6 +380,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
     // メッセージをAPIに送信
     try {
       await _messageService.sendMessage(text, groupId);
+
+      // WebSocketでメッセージを送信
+      _webSocketService.sendMessage(text);
 
       // 画面が破棄されていたら処理しない
       if (!mounted) return;

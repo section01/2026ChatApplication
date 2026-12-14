@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-//import 'screens/group_chat_screen.dart';
-import 'screens/direct_chat_screen.dart';
+import 'screens/group_chat_screen.dart';
+// import 'screens/direct_chat_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -35,7 +35,8 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
       ),
-      home: const DirectChatScreen(),
+      // home: const DirectChatScreen(),
+      home: GroupChatScreen(),
     );
   }
 }
