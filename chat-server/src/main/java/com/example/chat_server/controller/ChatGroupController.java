@@ -49,4 +49,24 @@ public class ChatGroupController {
         // 指定されたグループを削除
         chatGroupService.deleteGroup(groupId);
     }
+
+    // グループにユーザーを追加
+    @PostMapping("/{groupId}/users/{userId}")
+    public ChatGroup addUserToGroup(
+            @PathVariable Long groupId,
+            @PathVariable Long userId) {
+
+        // 指定されたユーザーをグループに追加
+        return chatGroupService.addUserToGroup(groupId, userId);
+    }
+
+    // グループからユーザーを削除
+    @DeleteMapping("/{groupId}/users/{userId}")
+    public ChatGroup removeUserFromGroup(
+            @PathVariable Long groupId,
+            @PathVariable Long userId) {
+
+        // 指定されたユーザーをグループから削除
+        return chatGroupService.removeUserFromGroup(groupId, userId);
+    }
 }

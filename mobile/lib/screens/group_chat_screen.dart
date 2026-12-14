@@ -7,7 +7,6 @@ import '../models/message.dart';
 import '../widgets/message_list.dart';
 import '../widgets/loading_indicator.dart';
 import '../models/chat_group.dart';
-import '../services/message_service.dart';
 import '../services/chat_group_service.dart';
 
 class GroupChatScreen extends StatefulWidget {
@@ -64,6 +63,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       // グループ一覧をAPIから取得
       final result = await _chatGroupService.getGroups();
 
+      // 画面が破棄されていたら処理しない
+      if (!mounted) return;
+
       // 取得したグループ一覧を画面に反映
       setState(() {
         _groups = result;
@@ -75,11 +77,15 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
           // グループが存在しない場合は選択状態を解除
           _selectedGroup = null;
         }
-
-        // 選択したグループのメッセージを取得
-        _loadMessages();  
       });
+
+      // 選択したグループのメッセージを取得
+      await _loadMessages();
+
     } catch (error) {
+      // 画面が破棄されていたら処理しない
+      if (!mounted) return;
+
       // ターミナルにエラーを表示
       print("グループ取得エラー: $error");
     }
@@ -273,7 +279,7 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
   }
 
   // APIからメッセージ一覧を取得する処理
-  void _loadMessages() {
+  Future<void> _loadMessages() async {
 
     // グループが選択されていない場合
     if (_selectedGroup == null) {
@@ -285,28 +291,43 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       return;
     }
 
+    // 取得開始時点のグループIDを保存
+    final groupId = _selectedGroup!.id;
+
     // 読み込み中の状態にする
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-    // メッセージ一覧をAPIから取得
-    _messageService.getMessages(_selectedGroup!.id).then((result) {
+    try {
+      // メッセージ一覧をAPIから取得
+      final result = await _messageService.getMessages(groupId);
+
+      if (!mounted) return;
+
+      // 取得中に別のグループへ切り替わっていたら処理しない
+      if (_selectedGroup?.id != groupId) return;
 
       setState(() {
         _messages = result;
         _isLoading = false;
       });
 
-    }).catchError((error) {
+    } catch (error) {
+
+      if (!mounted) return;
+
+      // 取得中に別のグループへ切り替わっていたら処理しない
+      if (_selectedGroup?.id != groupId) return;
 
       setState(() {
         _errorMessage = "メッセージの取得に失敗しました";
         _isLoading = false;
       });
 
-    });
+      print("メッセージ取得エラー: $error");
+    }
   }
 
   // 画面破棄時にコントローラーを破棄
@@ -327,6 +348,9 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
       return;
     }
 
+    // 送信開始時のグループIDを保存
+    final groupId = _selectedGroup!.id;
+
     final text = _controller.text;
 
     // 空白を除去して空文字の場合は送信しない
@@ -336,7 +360,13 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
 
     // メッセージをAPIに送信
     try {
-      await _messageService.sendMessage(text, _selectedGroup!.id);
+      await _messageService.sendMessage(text, groupId);
+
+      // 画面が破棄されていたら処理しない
+      if (!mounted) return;
+
+      // 送信中に別のグループへ切り替わっていたら処理しない
+      if (_selectedGroup?.id != groupId) return;
 
       // API送信成功後に画面を更新
       setState(() {
@@ -350,23 +380,28 @@ class _GroupChatScreenState extends State<GroupChatScreen> {
         );
       });
 
-    // 入力欄をクリア
-    _controller.clear();
+      // 入力欄をクリア
+      _controller.clear();
 
-    // 一覧を一番下まで自動スクロール
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _lastMessageKey.currentContext;
+      // 一覧を一番下まで自動スクロール
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
 
-      if (context != null) {
-        Scrollable.ensureVisible(
-          context,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+        final context = _lastMessageKey.currentContext;
+
+        if (context != null) {
+          Scrollable.ensureVisible(
+            context,
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+          );
+        }
+      });
 
     } catch (error) {
+
+      // 画面が破棄されていたら処理しない
+      if (!mounted) return;
 
       // 画面にエラーを表示
       ScaffoldMessenger.of(context).showSnackBar(
